@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070506">
+  <title>Silksong — Lazy Loader</title>
+
+  <!-- The original Unity build files are served from the existing web-port repository. -->
+  <base href="https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/">
+
+  <link rel="icon" href="TemplateData/favicon.ico">
+  <link rel="stylesheet" href="TemplateData/style.css">
+
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#070506; }
+    body { font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
+    #unity-container {
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background:#070506;
+    }
+    #unity-canvas {
+      display:block; width:min(100vw, 160vh); height:min(100vh, 62.5vw);
+      max-width:100vw; max-height:100vh; background:#070506; outline:none;
+    }
+    #unity-loading-bar {
+      display:none; position:fixed; z-index:5; left:50%; top:50%;
+      transform:translate(-50%,-50%); width:min(420px,78vw);
+    }
+    #unity-progress-bar-empty { height:7px; border-radius:20px; background:#393439; overflow:hidden; }
+    #unity-progress-bar-full { width:0%; height:100%; background:#fff; transition:width .12s linear; }
+    #unity-warning { position:fixed; z-index:20; top:8px; left:8px; right:8px; }
+    #loading-text {
+      position:fixed; z-index:10001; left:50%; top:calc(50% + 90px);
+      transform:translateX(-50%); width:min(90vw,620px); text-align:center;
+      color:#f6f2f4; font-size:15px; line-height:1.5; letter-spacing:.02em;
+      text-shadow:0 1px 5px #000;
+    }
+    #load-detail { display:block; color:#b9afb5; font-size:12px; overflow-wrap:anywhere; }
+    #retry-button {
+      display:none; margin:12px auto 0; padding:9px 16px; border:1px solid #aaa;
+      border-radius:7px; background:#211d20; color:white; font:inherit; cursor:pointer;
+    }
+    #retry-button:focus-visible { outline:2px solid white; outline-offset:3px; }
+    .clock-load {
+      position:fixed; inset:0; z-index:10000; background:#070506;
+      opacity:1; transition:opacity .5s ease;
+    }
+    .clock-load.fade { opacity:0; pointer-events:none; }
+    .clock-load svg {
+      position:absolute; right:clamp(18px,4vw,34px); bottom:clamp(18px,4vw,30px);
+      width:clamp(82px,14vw,128px); height:auto;
+    }
+    @media (max-height:430px) {
+      #loading-text { top:auto; bottom:24px; }
+      .clock-load svg { width:72px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="unity-container">
+    <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+    <div id="unity-loading-bar">
+      <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+    </div>
+    <div id="unity-warning"></div>
+  </main>
+
+  <!-- User-provided clock design, retained as the loading overlay. -->
+  <div class="clock-load" id="clockLoad" role="status" aria-label="Loading game">
+    <svg viewBox="-14 -12 440 440" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M190 77L251 84L297 125L315 188L302 255L255 308L190 330L124 324L76 282L59 225L78 150L127 98Z"/>
+      <path d="M188 102L240 107L281 139L297 190L288 250L243 295L190 312L136 303L99 268L86 215L99 160L139 119Z"/>
+      <path d="M251 84L265 83L314 122L331 143L351 206L334 282L282 341L218 362M190 361L165 358L133 349L80 300L76 282"/>
+      <path d="M297 125L314 122M315 188L351 206M302 255L334 282M255 308L282 341M190 330L195 350M124 324L133 349"/>
+      <path d="M231 122L236 125L198 206L188 200Z" fill="#fff" stroke-width="2"/>
+      <path d="M182 199L194 197L200 205L196 214L184 215L179 207Z" fill="#fff" stroke-width="2"/>
+      <path d="M125 114L131 120L99 154L92 148Z" fill="#fff" stroke-width="2"/>
+      <path d="M157 86L150 80L157 45L162 33L192 21M235 25L254 38L260 60L263 70L258 82"/>
+      <path d="M192 21L228 19L235 25L236 49L190 46Z"/>
+      <path d="M155.500 55L190 46M236 49L260 60M194 20L197 12L216 12L218 18"/>
+      <path d="M218 16L240 12L262 4L276 1L300 2L332 15L353 35L361 60L371 79M231 22L247 20L271 12L299 13L324 24L343 42L351 62L362 83"/>
+      <path d="M275 60L296 67" stroke-width="8"/><path d="M283 66L273 88" stroke-width="6"/>
+      <path d="M328 66L299 79L301 85L360 171L382 151L386 130L379 110"/>
+      <path d="M328 66L346 70L362 83L378 104L368 119L342 87Z"/>
+      <path d="M342 87L362 83M368 119L340 140"/>
+      <path d="M371 79L381 81L390 94L389 107L379 110"/>
+      <path d="M72 281L23 315L25 321L42 328L51 326L80 300"/>
+      <path d="M134 351L125 371L142 383L152 383L164 358M142 382L152 356"/>
+      <path d="M193 350L186 402L211 416L219 350ZM205 350L201 410"/>
+    </svg>
+  </div>
+
+  <div id="loading-text">
+    Preparing lazy loader…
+    <span id="load-detail">Connecting to the game asset archive</span>
+    <button id="retry-button" type="button">Retry</button>
+  </div>
+
+  <script src="loader.js"></script>
+</body>
+</html>
